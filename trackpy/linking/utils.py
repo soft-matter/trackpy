@@ -103,6 +103,9 @@ class Point:
     '''
     __slots__ = ['_track', 'uuid', 't', 'pos', 'id', 'extra_data', 
                  'forward_cands', 'subnet', 'relocate_neighbors', '__dict__']
+
+    counter = itertools.count()
+
     @classmethod
     def reset_counter(cls, c=0):
         cls.counter = itertools.count(c)
