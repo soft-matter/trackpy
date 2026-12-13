@@ -70,7 +70,7 @@ Citing Trackpy
 ^^^^^^^^^^^^^^
 
 Trackpy can be cited using a DOI provided through our Zenodo
-`record page <https://zenodo.org/badge/latestdoi/4744355>`_. To direct your
+`record page <https://doi.org/10.5281/zenodo.1213240>`_. To direct your
 readers to the specific version of trackpy that they can use to reproduce
 your results, cite the release of trackpy that you used for your work
 (available from the variable ``trackpy.__version__``). The
@@ -82,7 +82,7 @@ please include a link to the github repository:
 ================= ========================================================================= ======================
 Release (version) Zenodo Record Pages with info and citations                               DOI
 ================= ========================================================================= ======================
-v0.4 and later    `Versioned Record Page <https://zenodo.org/badge/latestdoi/4744355>`__    (see Zenodo)
+v0.4 and later    `Versioned Record Page <https://doi.org/10.5281/zenodo.1213240>`__        (see Zenodo)
 v0.3.2            `Record Page <https://zenodo.org/record/60550>`__                         10.5281/zenodo.60550
 v0.3.1            `Record Page <https://zenodo.org/record/55143>`__                         10.5281/zenodo.55143
 v0.3.0            `Record Page <https://zenodo.org/record/34028>`__                         10.5281/zenodo.34028
