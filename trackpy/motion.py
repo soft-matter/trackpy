@@ -41,6 +41,9 @@ def msd(traj, mpp, fps, max_lagtime=100, detail=False, pos_columns=None):
     imsd
     emsd
     """
+    if not traj['frame'].is_monotonic_increasing:
+        # the algorithms below require the rows in frame order
+        traj = traj.iloc[np.argsort(traj['frame'].to_numpy(), kind='stable')]
     if traj['frame'].max() - traj['frame'].min() + 1 == len(traj):
         # no gaps: use fourier-transform algorithm
         return _msd_fft(traj, mpp, fps, max_lagtime, detail, pos_columns)
