@@ -50,8 +50,8 @@ Documentation
 - The ``locate()`` docstring no longer lists the unused ``image`` parameter,
   and ``locate()`` and ``batch()`` now document their output columns.
   (@putnokiabel, #806)
-- Zenodo citation links use the Trackpy concept DOI, so they no longer return a
-  404 and resolve to the current release. (@victorhobdev, #823)
+- Zenodo citation links use the correct Trackpy concept DOI. (@victorhobdev,
+   #823)
 
 Dependencies
 ~~~~~~~~~~~~
