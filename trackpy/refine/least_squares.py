@@ -822,7 +822,7 @@ def refine_leastsq(f, reader, diameter, separation=None, fit_function='gauss',
         id_names = None
         frames = ReaderCached(reader)  # cache the last frame
     else:
-        raise NotImplemented("Currently, parameters can only be optimized "
+        raise NotImplementedError("Currently, parameters can only be optimized "
                              "on a per-feature, per-cluster, or global basis. "
                              "Please feel free to implement per-frame or "
                              "per-trajectory optimization!")
