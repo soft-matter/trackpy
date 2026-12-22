@@ -753,6 +753,21 @@ class CommonFeatureIdentificationTests:
                                 engine=self.engine)[:, :2]
         assert_allclose(actual, expected, atol=0.1)
 
+    def test_uncertainty_below_background(self):
+        """A feature darker than the average background has no position
+        uncertainty: "ep" is NaN, never negative."""
+        self.check_skip()
+        # the right half has a much brighter background than the left half
+        image = np.random.RandomState(0).randint(10, 13, (80, 80))
+        image[:, 40:] += 150
+        image = image.astype('uint8')
+        draw_feature(image, (30, 20), 4, max_value=80)
+
+        for diameter, cols in [(11, ['ep']), ((11, 13), ['ep_y', 'ep_x'])]:
+            ep = tp.locate(image, diameter, engine=self.engine)[cols]
+            assert ep.isnull().values.any()
+            assert (ep.dropna() > 0).values.all()
+
     def test_uncertainty_failure(self):
         """When the uncertainty ("ep") calculation results in a nonsense negative
         value, it should return NaN instead.

@@ -53,6 +53,7 @@ def _static_error(mass, noise, radius, noise_size):
     else:
         ep = N_S[:, np.newaxis] * \
              (np.array(noise_size) * np.array(coord_moments))[np.newaxis, :]
+    ep[ep < 0] = np.nan  # mass below the background: no estimate possible
     return ep
 
 
@@ -106,8 +107,6 @@ def static_error(features, noise, diameter, noise_size=1, ndim=2):
         assert 'noise' in noise
         temp = features.join(noise, on='frame')
         ep = _static_error(temp['mass'], temp['noise'], radius, noise_size)
-
-    ep[ep < 0] = np.nan
 
     if ep.ndim == 1:
         ep.name = 'ep'
