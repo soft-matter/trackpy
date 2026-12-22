@@ -253,6 +253,18 @@ class TestMSD(StrictTestCase):
             })
         assert_almost_equal(expected.values, actual.values)
 
+    def test_emsd_detail_gaps(self):
+        """The detail columns of emsd() weight missing data like msd."""
+        actual = tp.emsd(self.badly_gapped_walks, 1, 1, detail=True)
+        assert_almost_equal(actual['msd'].values,
+                            (actual['<x^2>'] + actual['<y^2>']).values)
+        # Only particle 1 is measured at lags 2 and 3
+        one = tp.msd(self.badly_gapped_walks[
+            self.badly_gapped_walks['particle'] == 1], 1, 1, detail=True)
+        for lag in (2.0, 3.0):
+            for col in ['<x>', '<y>', '<x^2>', '<y^2>']:
+                assert_almost_equal(actual.loc[lag, col], one.loc[lag, col])
+
     def test_direction_corr(self):
         # just a smoke test
         f1, f2 = 2, 6

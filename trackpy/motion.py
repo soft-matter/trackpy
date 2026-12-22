@@ -254,8 +254,9 @@ def emsd(traj, mpp, fps, max_lagtime=100, detail=False, pos_columns=None):
         ids.append(pid)
     msds = pandas_concat(msds, keys=ids, names=['particle', 'frame'])
     
-    # remove np.nan because it would make the rest of the calculation break
-    msds['msd'] = np.where(msds['msd'].isna(), 0, msds['msd'])
+    # remove np.nan because it would make the rest of the calculation break.
+    # Where a particle has no measurement, N is 0, so the zeros carry no weight.
+    msds = msds.fillna(0)
 
     results = msds.mul(msds['N'], axis=0).groupby(level=1).mean()  # weighted average
     results = results.div(msds['N'].groupby(level=1).mean(), axis=0)  # weights normalized
