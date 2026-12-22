@@ -404,7 +404,7 @@ def plot_traj3d(*args, **kwargs):
     if kwargs.get('pos_columns') is None:
         kwargs['pos_columns'] = ['x', 'y', 'z']
     if kwargs.get('colorby') == 'frame':
-        raise NotImplemented("3d trajectory plots cannot be colored by frame")
+        raise NotImplementedError("3d trajectory plots cannot be colored by frame")
     return plot_traj(*args, **kwargs)
 
 ptraj3d = plot_traj3d
