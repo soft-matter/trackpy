@@ -1,9 +1,12 @@
+from datetime import datetime
+
 from trackpy import batch, locate
 from pandas import DataFrame
 from PIL import Image
 import tempfile
 import os
 import numpy as np
+import yaml
 
 import pytest
 from unittest.mock import patch, MagicMock
@@ -64,6 +67,17 @@ class TestSingleThread:
 
         assert [actual == expected for actual, expected 
                 in zip(tracks['frame'], range(10))]
+
+    def test_meta_is_saved_to_file(self, mocked_locate:MagicMock):
+        with temporary_directory() as tempdir:
+            path = os.path.join(tempdir, 'meta.yml')
+            batch(self.input_frames, diameter=1, meta=path, processes=1)
+
+            with open(path) as f:
+                meta = yaml.safe_load(f)
+
+        assert meta['diameter'] == 1
+        assert datetime.strptime(meta['timestamp'], '%Y-%m-%d-%H%M%S')
 
     def test_frames_from_file_are_numbered_starting_from_one(self, mocked_locate:MagicMock):
         frames_from_tiff = save_and_retrieve_frames_with_pillow(self.input_frames, ".tiff")

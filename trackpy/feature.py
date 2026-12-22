@@ -1,5 +1,6 @@
 import warnings
 import logging
+from datetime import datetime, timezone
 from functools import partial
 from typing import Iterable
 
@@ -577,7 +578,7 @@ def batch(frames: Iterable[npt.NDArray[np.float64]],
         except AttributeError:
             source = None
         meta_info = dict(
-            timestamp=pd.datetime.utcnow().strftime('%Y-%m-%d-%H%M%S'),
+            timestamp=datetime.now(timezone.utc).strftime('%Y-%m-%d-%H%M%S'),
             trackpy_version=trackpy.__version__,
             source=source,
             **kwargs
