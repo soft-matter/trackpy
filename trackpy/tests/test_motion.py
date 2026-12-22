@@ -279,6 +279,26 @@ class TestSpecial(StrictTestCase):
             **({"include_groups": False} if is_pandas_since_220 else {}),
         )
 
+    def test_min_rolling_theta_entropy_line(self):
+        x = np.arange(20.)
+        line = DataFrame({'x': x, 'y': 2 * x}, index=np.arange(20))
+        actual = tp.motion.min_rolling_theta_entropy(line, window=5)
+        assert_almost_equal(actual, 0)
+
+    def test_min_rolling_theta_entropy_walk(self):
+        np.random.seed(0)
+        window, bins = 5, 24
+        walk = DataFrame({'x': random_walk(30), 'y': random_walk(30)})
+        actual = tp.motion.min_rolling_theta_entropy(walk, window, bins)
+        disp = walk - walk.shift(1)
+        direction = np.arctan2(disp['y'], disp['x']).dropna().to_numpy()
+        edges = np.linspace(-np.pi, np.pi, bins + 1)
+        expected = min(
+            tp.motion.shannon_entropy(direction[i:i + window], edges)
+            for i in range(len(direction) - window + 1))
+        assert expected > 0
+        assert_almost_equal(actual, expected)
+
     def test_relate_frames(self):
         # Check completeness of output
         pos_columns = ['x', 'y']
