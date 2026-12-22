@@ -980,3 +980,17 @@ class TestPartialLink(CommonTrackingTests):
         actual = link_partial(f, 5, link_range=(1, 3))
         assert_equal(actual.loc[actual['y'] == 1, 'particle'].values[:4], 3)
         assert_equal(actual.loc[actual['y'] == 5, 'particle'].values[4:], 0)
+
+    def test_patch_only_in_unique_ids(self):
+        # tracks in the first frame of the patch keep their old ids, so the
+        # tracks that exist only inside the patch must not reuse them
+        f = DataFrame({'x':        [0, 0, 20, 20, 40, 60, 80, 80],
+                       'y':        [1, 1, 1, 1, 1, 1, 1, 1],
+                       'frame':    [0, 1, 0, 1, 1, 1, 2, 3],
+                       'particle': [0, 0, 5, 5, 1, 2, 9, 9]})
+
+        actual = link_partial(f, 5, link_range=(0, 3))
+        assert not actual.duplicated(['frame', 'particle']).any()
+        assert_equal(actual.loc[actual['x'] == 0, 'particle'].values, 0)
+        assert_equal(actual.loc[actual['x'] == 20, 'particle'].values, 5)
+        assert_equal(actual.loc[actual['x'] == 80, 'particle'].values, 9)
