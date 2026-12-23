@@ -566,6 +566,7 @@ def draw_features_brightfield(shape, positions, radius, noise_level=0,
     kwargs['dark_value'] = -0.3
     kwargs['bright_value'] = 0.8
     kwargs['dip'] = dip
+    radius = validate_tuple(radius, len(shape))
     kwargs['radius'] = radius[0]
 
     for pos in positions:
