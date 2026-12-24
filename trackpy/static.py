@@ -117,8 +117,11 @@ def pair_correlation_2d(feat, cutoff, fraction=1., dr=.5, p_indices=None,
     pos = ckdtree.data[p_indices]
 
     # Estimate upper bound for neighborhood particle count
-    max_p_count = int(np.pi * (r_edges.max() + dr)**2 *
-                      ndensity * max_rel_ndensity)
+    max_p_count = int(np.ceil(np.pi * (r_edges.max() + dr)**2 *
+                              ndensity * max_rel_ndensity))
+    # The query also returns the particle itself, and one more column is
+    # needed to check that all neighbors were found.
+    max_p_count += 2
     # Protect against too large memory usage
     if len(pos) * max_p_count > MAX_ARRAY_SIZE:
           raise MemoryError('The distance array will be larger than the maximum '
@@ -219,8 +222,11 @@ def pair_correlation_3d(feat, cutoff, fraction=1., dr=.5, p_indices=None,
     pos = ckdtree.data[p_indices]
 
     # Estimate upper bound for neighborhood particle count
-    max_p_count = int((4./3.) * np.pi * (r_edges.max() + dr)**3 *
-                      ndensity * max_rel_ndensity)
+    max_p_count = int(np.ceil((4./3.) * np.pi * (r_edges.max() + dr)**3 *
+                              ndensity * max_rel_ndensity))
+    # The query also returns the particle itself, and one more column is
+    # needed to check that all neighbors were found.
+    max_p_count += 2
     # Protect against too large memory usage
     if len(pos) * max_p_count > MAX_ARRAY_SIZE:
         raise MemoryError('The distance array will be larger than the maximum '

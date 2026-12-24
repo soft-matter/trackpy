@@ -79,6 +79,34 @@ class TestPairCorrelation(StrictTestCase):
         self.assertTrue( np.allclose(peaks, r, atol=.01) )
 
 
+    def test_correlation_2d_dilute(self):
+        # In a dilute sample, the expected number of neighbors within the
+        # cutoff is close to zero. Only two particles are close together.
+        feat = pd.DataFrame({'x': [0., 100., 0., 100., 20., 80., 20., 80.,
+                                   50., 53.2],
+                             'y': [0., 0., 100., 100., 20., 20., 80., 80.,
+                                   50., 50.]})
+        for cutoff in (2, 6):
+            edges, g_r = pair_correlation_2d(feat, dr=.5, cutoff=cutoff)
+            expected = np.zeros(len(edges) - 1)
+            if cutoff > 3.2:
+                ndensity = 9 / 100.**2
+                expected[6] = 2 / (2*np.pi*3.2) / (ndensity * len(feat) * .5)
+            assert_almost_equal(g_r, expected)
+
+    def test_correlation_3d_dilute(self):
+        feat = pd.DataFrame({'x': [0., 100., 0., 100., 50., 53.2],
+                             'y': [0., 0., 100., 100., 50., 50.],
+                             'z': [0., 100., 100., 0., 50., 50.]})
+        for cutoff in (2, 6):
+            edges, g_r = pair_correlation_3d(feat, dr=.5, cutoff=cutoff)
+            expected = np.zeros(len(edges) - 1)
+            if cutoff > 3.2:
+                ndensity = 5 / 100.**3
+                expected[6] = (2 / (4*np.pi*3.2**2) /
+                               (ndensity * len(feat) * .5))
+            assert_almost_equal(g_r, expected)
+
     def test_correlation3D_ring(self):
         # Ring test
         # Generate a series of concentric shells, 
