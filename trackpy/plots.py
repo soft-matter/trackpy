@@ -227,7 +227,7 @@ def scatter(centroids, mpp=None, cmap=None, ax=None, pos_columns=None,
         else:
             _set_labels(ax, '{} [\xb5m]', pos_columns)
 
-    _plot(ax, centroids, pos_columns, **_plot_style)
+    _plot(ax, mpp*centroids[pos_columns], pos_columns, **_plot_style)
     return invert_yaxis(ax)
 
 
@@ -326,6 +326,8 @@ def plot_traj(traj, colorby='particle', mpp=None, label=False,
     if superimpose is not None:
         ax.imshow(superimpose, cmap=plt.cm.gray,
                   origin='lower', interpolation='nearest',
+                  extent=[-0.5 * mpp, (superimpose.shape[1] - 0.5) * mpp,
+                          -0.5 * mpp, (superimpose.shape[0] - 0.5) * mpp],
                   vmin=kwargs.get('vmin'), vmax=kwargs.get('vmax'))
         ax.set_xlim(-0.5 * mpp, (superimpose.shape[1] - 0.5) * mpp)
         ax.set_ylim(-0.5 * mpp, (superimpose.shape[0] - 0.5) * mpp)
@@ -337,8 +339,8 @@ def plot_traj(traj, colorby='particle', mpp=None, label=False,
             _plot(ax, mpp*trajectory, pos_columns, **_plot_style)
     if colorby == 'frame':
         # Read https://scipy-cookbook.readthedocs.io/items/Matplotlib_MulticoloredLine.html
-        x = traj.set_index([t_column, 'particle'])['x'].unstack()
-        y = traj.set_index([t_column, 'particle'])['y'].unstack()
+        x = mpp*traj.set_index([t_column, 'particle'])['x'].unstack()
+        y = mpp*traj.set_index([t_column, 'particle'])['y'].unstack()
         color_numbers = traj[t_column].values/float(traj[t_column].max())
         norm = plt.Normalize(color_numbers.min(), color_numbers.max())
         color_max = float(traj[t_column].max())
@@ -359,7 +361,7 @@ def plot_traj(traj, colorby='particle', mpp=None, label=False,
     if label:
         unstacked = traj.set_index([t_column, 'particle'])[pos_columns].unstack()
         first_frame = int(traj[t_column].min())
-        coords = unstacked.bfill().stack().loc[first_frame]
+        coords = mpp*unstacked.bfill().stack().loc[first_frame]
         for particle_id, coord in coords.iterrows():
             ax.text(*coord.tolist(), s="%d" % particle_id,
                     horizontalalignment='center',
