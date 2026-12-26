@@ -63,6 +63,82 @@ class TestPlots(StrictTestCase):
         # smoke test
         plots.plot_traj3d(sparse3d)
 
+    def _check_mpp(self, plot_func, get_coords, ndim=2, **kwargs):
+        """Coordinates read back from the axes must be in units of mpp."""
+        import matplotlib.pyplot as plt
+        traj = DataFrame({'x': [100., 110., 120., 50., 60., 70.],
+                          'y': [20., 30., 40., 80., 81., 82.],
+                          'z': [1., 2., 3., 4., 5., 6.],
+                          'frame': [0, 1, 2, 0, 1, 2],
+                          'particle': [0, 0, 0, 1, 1, 1]})
+        original = traj.copy()
+        for mpp in [None, 0.1]:
+            fig = plt.figure()
+            try:
+                ax = fig.add_subplot(projection='3d' if ndim == 3 else None)
+                plot_func(traj, mpp=mpp, ax=ax, **kwargs)
+                actual, expected = get_coords(ax, traj)
+                scale = 1 if mpp is None else mpp
+                np.testing.assert_allclose(actual, scale*np.array(expected))
+            finally:
+                plt.close(fig)
+        # The input should not be rescaled in place
+        pd.testing.assert_frame_equal(traj, original)
+
+    def test_scatter_mpp(self):
+        def get_coords(ax, traj):
+            return ax.lines[0].get_xydata(), traj[['x', 'y']].values
+        self._check_mpp(plots.scatter, get_coords)
+
+    def test_scatter3d_mpp(self):
+        def get_coords(ax, traj):
+            return (np.transpose(ax.lines[0].get_data_3d()),
+                    traj[['x', 'y', 'z']].values)
+        self._check_mpp(plots.scatter3d, get_coords, ndim=3)
+
+    def test_ptraj_mpp(self):
+        def get_coords(ax, traj):
+            return (np.concatenate([l.get_xydata() for l in ax.lines]),
+                    traj[['x', 'y']].values)
+        self._check_mpp(plots.plot_traj, get_coords)
+
+    def test_ptraj3d_mpp(self):
+        def get_coords(ax, traj):
+            return (np.concatenate([np.transpose(l.get_data_3d())
+                                    for l in ax.lines]),
+                    traj[['x', 'y', 'z']].values)
+        self._check_mpp(plots.plot_traj3d, get_coords, ndim=3)
+
+    def test_ptraj_colorby_frame_mpp(self):
+        def get_segments(ax, traj):
+            pos = traj[['x', 'y']].values
+            return (np.concatenate([c.get_segments() for c in ax.collections]),
+                    [pos[[0, 1]], pos[[1, 2]], pos[[3, 4]], pos[[4, 5]]])
+        self._check_mpp(plots.plot_traj, get_segments, colorby='frame')
+
+        def get_limits(ax, traj):
+            # the y axis is inverted
+            return [ax.get_xlim(), ax.get_ylim()], [(50, 120), (82, 20)]
+        self._check_mpp(plots.plot_traj, get_limits, colorby='frame')
+
+    def test_ptraj_superimpose_mpp(self):
+        def get_extent(ax, traj):
+            return ax.images[0].get_extent(), [-0.5, 199.5, -0.5, 99.5]
+        self._check_mpp(plots.plot_traj, get_extent,
+                        superimpose=np.zeros((100, 200)))
+
+    def test_ptraj_label_mpp(self):
+        def get_coords(ax, traj):
+            return ([t.get_position() for t in ax.texts],
+                    traj.loc[traj['frame'] == 0, ['x', 'y']].values)
+        self._check_mpp(plots.plot_traj, get_coords, label=True)
+
+    def test_ptraj3d_label_mpp(self):
+        def get_coords(ax, traj):
+            return ([t.get_position_3d() for t in ax.texts],
+                    traj.loc[traj['frame'] == 0, ['x', 'y', 'z']].values)
+        self._check_mpp(plots.plot_traj3d, get_coords, ndim=3, label=True)
+
     def test_annotate(self):
         suppress_plotting()
         f = DataFrame({'x': [0, 1], 'y': [0, 1], 'frame': [0, 0],
