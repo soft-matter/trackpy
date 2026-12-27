@@ -3,6 +3,7 @@ import logging
 import itertools, functools
 
 import numpy as np
+import pandas as pd
 
 from ..utils import (guess_pos_columns, default_pos_columns,
                      validate_tuple, is_isotropic, pandas_sort)
@@ -11,8 +12,13 @@ from .utils import (Point, TrackUnstored, points_from_arr,
                     coords_from_df, coords_from_df_iter,
                     SubnetOversizeException)
 from .subnet import HashBTree, HashKDTree, Subnets, split_subnet
-from .subnetlinker import (subnet_linker_recursive, subnet_linker_drop,
-                           subnet_linker_numba, subnet_linker_nonrecursive)
+from .subnetlinker import (
+    subnet_linker_lsa,
+    subnet_linker_recursive,
+    subnet_linker_drop,
+    subnet_linker_numba,
+    subnet_linker_nonrecursive,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +56,7 @@ def link_iter(coords_iter, search_range, **kwargs):
         Reduce search_range by multiplying it by this factor.
     neighbor_strategy : {'KDTree', 'BTree'}
         algorithm used to identify nearby features. Default 'KDTree'.
-    link_strategy : {'recursive', 'nonrecursive', 'hybrid', 'numba', 'drop', 'auto'}
+    link_strategy : {'lsa', 'recursive', 'nonrecursive', 'hybrid', 'numba', 'drop', 'auto'}
         algorithm used to resolve subnetworks of nearby particles
         'auto' uses hybrid (numba+recursive) if available
         'drop' causes particles in subnetworks to go unlinked
@@ -143,7 +149,7 @@ def link(f, search_range, pos_columns=None, t_column='frame', **kwargs):
         Reduce search_range by multiplying it by this factor.
     neighbor_strategy : {'KDTree', 'BTree'}
         algorithm used to identify nearby features. Default 'KDTree'.
-    link_strategy : {'recursive', 'nonrecursive', 'numba', 'hybrid', 'drop', 'auto'}
+    link_strategy : {'lsa', 'recursive', 'nonrecursive', 'numba', 'hybrid', 'drop', 'auto'}
         algorithm used to resolve subnetworks of nearby particles
         'auto' uses hybrid (numba+recursive) if available
         'drop' causes particles in subnetworks to go unlinked
@@ -207,16 +213,16 @@ def link_df_iter(f_iter, search_range, pos_columns=None,
         neighbor_strategy=None, link_strategy=None, dist_func=None,
         to_eucl=None)
 
-    Link an iterable of DataFrames into trajectories.
+    Link an iterable of per-frame DataFrames into trajectories.
 
     Parameters
     ----------
     f_iter : iterable of DataFrames
-        Each DataFrame must include any number of column(s) for position and a
-        column of frame numbers. By default, 'x' and 'y' are expected for
-        position, and 'frame' is expected for frame number. For optimal
-        performance, explicitly specify the column names using `pos_columns`
-        and `t_column` kwargs.
+        Supply one DataFrame per frame, in frame order. Each must include
+        position columns and a frame number column. The default columns are
+        'x' and 'y' for position and 'frame' for the frame number. For optimal
+        performance, specify the column names using `pos_columns` and
+        `t_column`.
     search_range : float or tuple
         the maximum distance features can move between frames,
         optionally per dimension
@@ -241,7 +247,7 @@ def link_df_iter(f_iter, search_range, pos_columns=None,
         Reduce search_range by multiplying it by this factor.
     neighbor_strategy : {'KDTree', 'BTree'}
         algorithm used to identify nearby features. Default 'KDTree'.
-    link_strategy : {'recursive', 'nonrecursive', 'numba', 'hybrid', 'drop', 'auto'}
+    link_strategy : {'lsa', 'recursive', 'nonrecursive', 'numba', 'hybrid', 'drop', 'auto'}
         algorithm used to resolve subnetworks of nearby particles
         'auto' uses hybrid (numba+recursive) if available
         'drop' causes particles in subnetworks to go unlinked
@@ -262,8 +268,25 @@ def link_df_iter(f_iter, search_range, pos_columns=None,
 
     See also
     --------
-    link
+    link : Link detections in a single DataFrame containing multiple frames.
+
+    Examples
+    --------
+    To link a table named ``detections`` frame by frame, pass a generator
+    of its frame groups.
+
+    .. code-block:: python
+
+        import pandas as pd
+        from trackpy import link_df_iter
+
+        frames = (group for _, group in detections.groupby('frame', sort=True))
+        linked = pd.concat(link_df_iter(frames, search_range=5), ignore_index=True)
     """
+    if isinstance(f_iter, pd.DataFrame):
+        raise TypeError("link_df_iter expects one DataFrame per frame. "
+                        "Use trackpy.link() to link a single DataFrame.")
+
     if pos_columns is None:
         # Get info about the first frame without processing it
         f_iter, f_iter_dummy = itertools.tee(f_iter)
@@ -391,9 +414,11 @@ class Linker:
             if NUMBA_AVAILABLE:
                 link_strategy = 'hybrid'
             else:
-                link_strategy = 'recursive'
+                link_strategy = 'lsa'
 
-        if link_strategy == 'recursive':
+        if link_strategy == 'lsa':
+            subnet_linker = subnet_linker_lsa
+        elif link_strategy == 'recursive':
             subnet_linker = subnet_linker_recursive
         elif link_strategy == 'hybrid':
             subnet_linker = subnet_linker_numba

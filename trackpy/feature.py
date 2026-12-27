@@ -1,8 +1,10 @@
 import warnings
 import logging
 from functools import partial
+from typing import Iterable
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from .preprocessing import (bandpass, convert_to_int, invert_image,
@@ -20,7 +22,6 @@ from .polydisperse import Polydisperse
 import trackpy  # to get trackpy.__version__
 
 logger = logging.getLogger(__name__)
-
 
 def minmass_v03_change(raw_image, old_minmass, preprocess=True,
                        invert=False, noise_size=1, smoothing_size=None,
@@ -203,7 +204,8 @@ def refine(*args, **kwargs):
     return refine_com(*args, **kwargs)
 
 
-def locate(raw_image, diameter, minmass=None, maxsize=None, separation=None,
+def locate(raw_image: npt.NDArray[np.float64],
+           diameter, minmass=None, maxsize=None, separation=None,
            noise_size=1, smoothing_size=None, threshold=None, invert=False,
            percentile=64, topn=None, preprocess=True, max_iterations=10,
            filter_before=None, filter_after=None,
@@ -218,12 +220,8 @@ def locate(raw_image, diameter, minmass=None, maxsize=None, separation=None,
     Parameters
     ----------
     raw_image : array (any dimensions)
-        Image used for final characterization. Ideally, pixel values of
-        this image are not rescaled, but it can also be identical to
-        ``image``.
-    image : array (same size as raw_image)
-        Processed image used for centroid-finding and most particle
-        measurements.
+        Image that will be preprocessed, then analyzed. The original raw image
+        is also used for some feature characteristics.
     diameter : odd integer, tuple of odd integers, or Polydisperse
         This may be a single number or a tuple giving the feature's
         extent in each dimension, useful when the dimensions do not have
@@ -291,12 +289,16 @@ def locate(raw_image, diameter, minmass=None, maxsize=None, separation=None,
 
     Returns
     -------
-    DataFrame([x, y, mass, size, ecc, signal, raw_mass])
+    DataFrame([x, y, mass, size, ecc, signal, raw_mass, ep])
         where "x, y" are appropriate to the dimensionality of the image,
-        mass means total integrated brightness of the blob,
+        mass means total integrated brightness of the blob after preprocessing,
         size means the radius of gyration of its Gaussian-like profile,
         ecc is its eccentricity (0 is circular),
-        and raw_mass is the total integrated brightness in raw_image.
+        signal is the value of the brightest pixel in the feature,
+        raw_mass is the total integrated brightness in raw_image, and
+        ep is the estimated uncertainty (static error) in position.
+        All columns except coordinates and mass require characterize=True
+        (the default).
         In polydisperse mode (a ``Polydisperse`` ``diameter``) an additional
         ``diameter`` column reports the refinement diameter assigned to each
         feature from its size. With a fixed-shape ``aspect`` this is the
@@ -416,7 +418,7 @@ def locate(raw_image, diameter, minmass=None, maxsize=None, separation=None,
     else:
         image = raw_image
 
-    # For optimal performance, performance, coerce the image dtype to integer.
+    # For optimal performance, coerce the image dtype to integer.
     if is_float_image:  # For float images, assume bitdepth of 8.
         dtype = np.uint8
     else:  # For integer images, take original dtype
@@ -545,7 +547,8 @@ def locate(raw_image, diameter, minmass=None, maxsize=None, separation=None,
     return refined_coords
 
 
-def batch(frames, diameter, output=None, meta=None, processes='auto',
+def batch(frames: Iterable[npt.NDArray[np.float64]],
+          diameter, output=None, meta=None, processes='auto',
           after_locate=None, spiff=False, **kwargs):
     """Locate Gaussian-like blobs of some approximate size in a set of images.
 
@@ -604,12 +607,22 @@ def batch(frames, diameter, output=None, meta=None, processes='auto',
 
     Returns
     -------
-    DataFrame([x, y, mass, size, ecc, signal])
-        where mass means total integrated brightness of the blob,
+    DataFrame([x, y, mass, size, ecc, signal, raw_mass, ep, frame])
+        where "x, y" are appropriate to the dimensionality of the image,
+        mass means total integrated brightness of the blob in the preprocessed
+        image used for feature-finding (by default bandpass-filtered, so
+        usually much smaller than raw_mass),
         size means the radius of gyration of its Gaussian-like profile,
-        and ecc is its eccentricity (0 is circular). In polydisperse mode
-        (a ``Polydisperse`` ``diameter``) an additional ``diameter`` column
-        reports each feature's assigned refinement diameter.
+        ecc is its eccentricity (0 is circular),
+        signal is the value of the brightest pixel in the feature,
+        raw_mass is the total integrated brightness in raw_image,
+        ep is the estimated uncertainty (static error) in position, and
+        frame is the frame number.
+        All columns except coordinates and mass require characterize=True
+        (the default).
+        In polydisperse mode (a ``Polydisperse`` ``diameter``) an additional
+        ``diameter`` column reports each feature's assigned refinement
+        diameter.
 
     See Also
     --------

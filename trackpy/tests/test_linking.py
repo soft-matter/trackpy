@@ -304,12 +304,13 @@ class CommonTrackingTests(StrictTestCase):
     def test_oversize_fail(self):
         with self.assertRaises(SubnetOversizeException):
             df = contracting_grid()
-            self.link(df, search_range=2)
+            self.link(df, search_range=2, link_strategy='recursive')
 
     def test_adaptive_fail(self):
         """Check recursion limit"""
         with self.assertRaises(SubnetOversizeException):
-            self.link(contracting_grid(), search_range=2, adaptive_stop=1.84)
+            self.link(contracting_grid(), search_range=2, adaptive_stop=1.84,
+                      link_strategy='recursive')
 
     def link(self, f, search_range, *args, **kwargs):
         kwargs = dict(self.linker_opts, **kwargs)
@@ -707,6 +708,15 @@ class SimpleLinkingTestsDfIter(CommonTrackingTests):
         res = pandas_concat(res_iter)
         return pandas_sort(res, ['particle', 'frame']).reset_index(drop=True)
 
+    def test_single_dataframe_requires_link(self):
+        detections = DataFrame({'x': [0, 1], 'y': [0, 0], 'frame': [0, 1]})
+        for pos_columns in (None, ['y', 'x']):
+            with self.subTest(pos_columns=pos_columns):
+                with self.assertRaisesRegex(
+                        TypeError, r'one DataFrame per frame.*trackpy\.link'):
+                    pd.concat(link_df_iter(detections, 5, pos_columns=pos_columns),
+                              ignore_index=True)
+
     def test_output_dtypes(self):
         N = 5
         f = DataFrame({'x': np.arange(N), 'y': np.ones(N),
@@ -764,6 +774,11 @@ class TestHybridLink(SubnetNeededTests):
 class TestNonrecursiveLink(SubnetNeededTests):
     def setUp(self):
         self.linker_opts = dict(link_strategy='nonrecursive')
+
+
+class TestLSALink(SubnetNeededTests):
+    def setUp(self):
+        self.linker_opts = dict(link_strategy='lsa')
 
 
 class TestBTreeLink(SubnetNeededTests):

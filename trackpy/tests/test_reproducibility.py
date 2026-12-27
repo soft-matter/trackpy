@@ -12,7 +12,7 @@ from trackpy.tests.common import assert_traj_equal, StrictTestCase
 path, _ = os.path.split(os.path.abspath(__file__))
 
 
-reproduce_fn = os.path.join(path, 'data', 'reproducibility_v0.4.npz')
+reproduce_fn = os.path.join(path, 'data', 'reproducibility_v0.8.npz')
 
 
 def compare_pos_df(actual, expected, pos_atol=0.001, lost_atol=1):
