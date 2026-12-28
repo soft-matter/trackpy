@@ -1,9 +1,9 @@
 import functools
 import os
+import uuid
 import unittest
 import warnings
 
-import numpy as np
 from numpy.testing import assert_almost_equal, assert_allclose
 import pandas
 
@@ -26,7 +26,8 @@ path, _ = os.path.split(os.path.abspath(__file__))
 
 
 def _random_hash():
-    return ''.join(map(str, np.random.randint(0, 10, 10)))
+    # Do not use np.random: parallel test workers can share the same seed.
+    return uuid.uuid4().hex
 
 
 def _skip_if_no_pytables():
