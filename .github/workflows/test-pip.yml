@@ -49,18 +49,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      # Caches are never updated once saved, so start a new one every week.
-      - name: Get week for cache key
-        id: week
-        shell: bash
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache pip packages
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/pip
-          key: pip-${{ runner.os }}-${{ matrix.python }}-${{ matrix.display_name }}-${{ steps.week.outputs.week }}-${{ hashFiles('.github/workflows/test-pip.yml', 'setup.py') }}
-
       - name: Install python dependencies
         shell: bash
         run: |
