@@ -430,26 +430,52 @@ def vanhove(pos, lagtime, mpp=1, ensemble=False, bins=24):
 
 
 def diagonal_size(single_trajectory, pos_columns=None, t_column='frame'):
-    """Measure the diagonal size of a trajectory.
+    """Measure the diagonal of a trajectory's axis-aligned bounding box.
+
+    Each side of the box spans the minimum to the maximum of one position
+    coordinate. Only these ranges matter, so the order of the positions
+    and the time between frames do not affect the result.
 
     Parameters
     ----------
-    single_trajectory : DataFrame containing a single trajectory
-    pos_columns = list
-        names of column with position ['x', 'y']
-    t_column = 'frame'
+    single_trajectory : DataFrame
+        Positions and frame numbers for one particle.
+    pos_columns : list, optional
+        Position columns. Defaults to ['x', 'y'].
+    t_column : str, optional
+        Frame number column. Defaults to 'frame'.
 
     Returns
     -------
-    float : length of diangonal of rectangular box containing the trajectory
+    float
+        Diagonal length in the same units as the positions.
 
     Examples
     --------
-    >>> diagonal_size(single_trajectory)
+    Particle 0 moves 3 units along x and then 4 along y. Its path is
+    7 units long, but the diagonal of its bounding box is 5.
 
-    >>> many_trajectories.groupby('particle').agg(tp.diagonal_size)
+    >>> import pandas as pd
+    >>> import trackpy as tp
+    >>> tracks = pd.DataFrame({'particle': [0, 0, 0, 1, 1],
+    ...                        'frame': [0, 1, 2, 0, 1],
+    ...                        'x': [0, 3, 3, 2, 2],
+    ...                        'y': [0, 0, 4, 0, 6]})
+    >>> print(tp.diagonal_size(tracks[tracks['particle'] == 0]))
+    5.0
 
-    >>> many_trajectories.groupby('particle').filter(lambda x: tp.diagonal_size(x) > 5)
+    Use ``apply`` to pass each particle's trajectory as a DataFrame.
+
+    >>> grouped = tracks.groupby('particle')
+    >>> grouped[['frame', 'x', 'y']].apply(tp.diagonal_size).tolist()
+    [5.0, 6.0]
+
+    The lambda tests one trajectory at a time. ``filter`` keeps all rows
+    of each particle whose diagonal exceeds 5.
+
+    >>> kept = grouped.filter(lambda track: tp.diagonal_size(track) > 5)
+    >>> kept['particle'].tolist()
+    [1, 1]
     """
     if pos_columns is None:
         pos_columns = ['x', 'y']
