@@ -613,7 +613,7 @@ def min_rolling_theta_entropy(pos, window=24, bins=24):
     direction = np.arctan2(disp['y'], disp['x'])
     bins = np.linspace(-np.pi, np.pi, bins + 1)
     f = lambda x: shannon_entropy(x, bins)
-    return pd.rolling_apply(direction.dropna(), window, f).min()
+    return direction.dropna().rolling(window).apply(f, raw=True).min()
 
 
 def proximity(*args, **kwargs):
