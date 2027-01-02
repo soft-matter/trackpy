@@ -192,6 +192,8 @@ def reconnect_traj_patch(f, link_range, old_particle_column, t_column='frame'):
     remaining = set(f.loc[in_patch, 'particle'].values) - set(mapping_patch)
     if len(remaining) > 0:
         used = set(f.loc[~in_patch, 'particle'].values)
+        # nor can the ids already given to reconnected tracks
+        used |= set(mapping_patch.values())
         gen_ids = itertools.filterfalse(lambda x: x in used, itertools.count())
 
         for p_new, p_mapped in zip(remaining, gen_ids):
