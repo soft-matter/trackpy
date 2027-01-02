@@ -2,6 +2,17 @@ name: Pip
 
 on: [push, pull_request, workflow_dispatch]
 
+# Cancel outdated runs when a pull request is updated. Other runs get a unique
+# group, so they are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# Tests run in one process per core, so keep BLAS from starting more threads.
+env:
+  OMP_NUM_THREADS: 1
+  OPENBLAS_NUM_THREADS: 1
+
 jobs:
   TestLinux:
     name: Python ${{ matrix.python }} ${{ matrix.display_name }}
@@ -38,17 +49,14 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
-      - name: Install HDF5 library
-        run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
-
       - name: Install python dependencies
         shell: bash
         run: |
           pip install --disable-pip-version-check --upgrade pip setuptools wheel
-          pip install -v -e .[test] ${{ matrix.deps }};
+          pip install -v -e .[test] pytest-xdist ${{ matrix.deps }};
           pip list
 
       - name: Run tests
         shell: bash
         run: |
-          pytest trackpy
+          pytest trackpy -n auto --dist worksteal

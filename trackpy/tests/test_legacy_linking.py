@@ -20,6 +20,10 @@ path, _ = os.path.split(os.path.abspath(__file__))
 path = os.path.join(path, 'data')
 
 
+# Points need this counter for their unique ids. Set it here so that each test
+# also works when it runs on its own, or in parallel with others.
+PointND.reset_counter()
+
 # Call lambda function for a fresh copy each time.
 unit_steps = lambda: [[PointND(t, (x, 0))] for t, x in enumerate(range(5))]
 
