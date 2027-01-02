@@ -195,6 +195,37 @@ class TestMSD(StrictTestCase):
         actual.index = expected.index
         assert_series_equal(np.round(actual), expected)
 
+    def test_msd_unsorted_rows(self):
+        """msd() does not depend on the order of the rows."""
+        one = self.many_walks[self.many_walks['particle'] == 0]
+        gapped = one.drop(one.index[[3, 4]])
+        for traj in (one, gapped):
+            shuffled = traj.sample(frac=1, random_state=1)
+            assert not shuffled['frame'].is_monotonic_increasing
+            expected = tp.msd(traj, 1, 1, max_lagtime=6, detail=True)
+            actual = tp.msd(shuffled, 1, 1, max_lagtime=6, detail=True)
+            assert_frame_equal(actual, expected)
+
+    def test_emsd_unsorted_rows(self):
+        shuffled = self.many_walks.sample(frac=1, random_state=1)
+        expected = tp.emsd(self.many_walks, 1, 1, max_lagtime=7)
+        actual = tp.emsd(shuffled, 1, 1, max_lagtime=7)
+        assert_series_equal(actual, expected)
+
+    def test_msd_reversed_subtract_drift(self):
+        """frame is an index level and a column in the output of
+        subtract_drift()."""
+        N = 10
+        drift = DataFrame(np.zeros((N - 1, 2)),
+                          np.arange(1, N, dtype=int)).astype('float64')
+        drift.columns = ['x', 'y']
+        drift.index.name = 'frame'
+        subtracted = tp.subtract_drift(self.many_walks, drift)
+        one = subtracted[subtracted['particle'] == 0]
+        expected = tp.msd(one, 1, 1, max_lagtime=6)
+        actual = tp.msd(one.iloc[::-1], 1, 1, max_lagtime=6)
+        assert_frame_equal(actual, expected)
+
     def test_linear_msd_drift(self):
         '''Smoke test that imsd() and emsd() can use output of subtract_drift()'''
         N = 10
