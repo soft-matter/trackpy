@@ -2,9 +2,9 @@ v0.8
 ----
 
 Highlights of trackpy v0.8 include SPIFF sub-pixel bias correction to
-``locate`` and ``batch``, adds a high-performance subnet linker that uses scipy
-(not numba), and makes linking results repeatable when candidate sets are
-degenerate. It also corrects the output index of ``emsd()``.
+``locate`` and ``batch``, a new high-performance subnet linker that uses scipy
+(not numba), linking results that are repeatable when candidate sets are
+degenerate, and correctly-indexed ``emsd()`` results.
 
 API Changes
 ~~~~~~~~~~~
@@ -44,6 +44,11 @@ Bug fixes
 - ``link_df_iter()`` now raises a ``TypeError`` when given a single DataFrame
   instead of an iterator of per-frame DataFrames. Use ``trackpy.link()`` for a
   single DataFrame. (@Henrik-KM, #819)
+- The eccentricity calculation now properly ignores the pixel at the center of
+  the feature, where the angle is undefined. Previously a single-pixel feature
+  had an eccentricity of 1000000 instead of 0. (@sapunyangkut, #808)
+- Saving metadata about feature-finding with ``batch()``, via the ``meta``
+  argument, now works with pandas 2 and later. (@prabaljainn, #831)
 
 Documentation
 ~~~~~~~~~~~~~
@@ -51,11 +56,14 @@ Documentation
   and ``locate()`` and ``batch()`` now document their output columns.
   (@putnokiabel, #806)
 - Zenodo citation links use the correct Trackpy concept DOI. (@victorhobdev,
-   #823)
+  #823)
+- The docstrings of ``invert_image()`` and ``timedelta_to_frame()`` now name
+  the arguments that those functions actually accept. (@dylanpulver, #820)
 
 Dependencies
 ~~~~~~~~~~~~
 - Added compatibility with newer pandas versions, including 3.0
   (@MargotHTeunisse, #809) (@nkeim, #803)
-- Added official support for Python 3.14 and dropped official support for
-  Python 3.9. (@nkeim, #813)
+- Added official support for Python 3.14. Trackpy now officially requires
+  Python 3.10 or later, though older versions may still work. (@nkeim, #813 and
+  #830)
