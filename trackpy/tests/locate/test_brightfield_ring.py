@@ -2,7 +2,7 @@ import os
 import logging
 
 import numpy as np
-from numpy.testing import assert_allclose
+from numpy.testing import assert_allclose, assert_equal
 
 import trackpy as tp
 from trackpy.artificial import (draw_features_brightfield,
@@ -278,6 +278,13 @@ class TestLocateBrightfieldRing(StrictTestCase):
         assert_allclose(r_result, self.radius, atol=0.9)
         assert_allclose(xc, x, atol=0.9)
         assert_allclose(yc, y, atol=0.9)
+
+    def test_draw_features_scalar_radius(self):
+        shape = (64, 64)
+        pos = [(30.0, 30.0)]
+        expected = draw_features_brightfield(shape, pos, (self.radius,) * 2)
+        actual = draw_features_brightfield(shape, pos, self.radius)
+        assert_equal(actual, expected)
 
 
 if __name__ == '__main__':
