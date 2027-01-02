@@ -1,0 +1,69 @@
+v0.8
+----
+
+Highlights of trackpy v0.8 include SPIFF sub-pixel bias correction to
+``locate`` and ``batch``, a new high-performance subnet linker that uses scipy
+(not numba), linking results that are repeatable when candidate sets are
+degenerate, and correctly-indexed ``emsd()`` results.
+
+API Changes
+~~~~~~~~~~~
+- ``emsd()`` now returns its results indexed by ``lagt``, as ``msd()`` and
+  ``imsd()`` already did, rather than with a ``lagt`` column and a default
+  integer index. Code that accessed ``results['lagt']`` should use
+  ``results.index`` instead. (@vivarose, #796)
+
+Enhancements
+~~~~~~~~~~~~
+- Added SPIFF (Single-pixel interior filling function) correction to remove
+  sub-pixel bias in the locations of many similar features. A new section of
+  the trackpy Walkthrough tutorial briefly demonstrates the correction and when
+  (not) to use it. Use ``trackpy.apply_spiff`` or the new ``spiff=True`` option
+  in ``locate()`` and ``batch()``. With ``spiff='auto'``, the correction is
+  only applied when there are enough features. (@putnokiabel, #799)
+- Added a linear-sum-assignment (LSA) subnet linker, which solves each subnet
+  in O(n^3) time using ``scipy.optimize.linear_sum_assignment``. You can choose
+  it with ``link_strategy='lsa'``, and it is now the default for
+  ``link_strategy='auto'`` when numba is not available. Feedback about its
+  performance will help the maintainers decide whether to make it the default
+  for all cases in the future. (@anntzer, #795)
+- Plot axis labels for physical units now render the micron symbol as an
+  upright ``\mu`` in all cases, including when ``text.usetex`` is enabled.
+  (@vivarose, #797)
+
+Bug fixes
+~~~~~~~~~
+- When there was more than one equally good solution to a subnet during linking
+  (degeneracy), trackpy could choose the solution randomly. Now, the result is
+  based on the order in which features appeared in the input. This may slightly
+  degrade performance in some cases. (@nkeim, #802)
+- Fixed a ``brightfield_ring`` refinement failure under NumPy 2.5, where the
+  eigenvalues may be complex. (@nkeim, #805)
+- ``filter_clusters()`` now checks for the ``size`` column, as it already did
+  for ``frame`` and ``particle``. (@MargotHTeunisse, #812)
+- ``link_df_iter()`` now raises a ``TypeError`` when given a single DataFrame
+  instead of an iterator of per-frame DataFrames. Use ``trackpy.link()`` for a
+  single DataFrame. (@Henrik-KM, #819)
+- The eccentricity calculation now properly ignores the pixel at the center of
+  the feature, where the angle is undefined. Previously a single-pixel feature
+  had an eccentricity of 1000000 instead of 0. (@sapunyangkut, #808)
+- Saving metadata about feature-finding with ``batch()``, via the ``meta``
+  argument, now works with pandas 2 and later. (@prabaljainn, #831)
+
+Documentation
+~~~~~~~~~~~~~
+- The ``locate()`` docstring no longer lists the unused ``image`` parameter,
+  and ``locate()`` and ``batch()`` now document their output columns.
+  (@putnokiabel, #806)
+- Zenodo citation links use the correct Trackpy concept DOI. (@victorhobdev,
+  #823)
+- The docstrings of ``invert_image()`` and ``timedelta_to_frame()`` now name
+  the arguments that those functions actually accept. (@dylanpulver, #820)
+
+Dependencies
+~~~~~~~~~~~~
+- Added compatibility with newer pandas versions, including 3.0
+  (@MargotHTeunisse, #809) (@nkeim, #803)
+- Added official support for Python 3.14. Trackpy now officially requires
+  Python 3.10 or later, though older versions may still work. (@nkeim, #813 and
+  #830)
